@@ -60,6 +60,44 @@ const WhatsAppAccountSettings = () => {
     }
   };
 
+  const handleEmbeddedSignup = () => {
+    const signupUrl =
+      "https://business.facebook.com/messaging/whatsapp/onboard/?app_id=27556898590656043&config_id=1529552635893737&extras=%7B%22sessionInfoVersion%22%3A%223%22%2C%22version%22%3A%22v4%22%7D";
+    const popup = window.open(signupUrl, "whatsapp_embedded_signup", "width=650,height=750,scrollbars=yes");
+
+    const messageListener = async (event) => {
+      if (event.origin !== "https://www.facebook.com" && event.origin !== "https://business.facebook.com") {
+        return;
+      }
+      try {
+        const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        if (data?.type === "WA_EMBEDDED_SIGNUP" && data?.event === "FINISH") {
+          const { phone_number_id, waba_id } = data.data || {};
+          const code = data.data?.code || data.code;
+          if (phone_number_id && waba_id) {
+            window.removeEventListener("message", messageListener);
+            if (popup && !popup.closed) popup.close();
+            try {
+              await api.post("/whatsapp-accounts/embedded-signup", {
+                code,
+                wabaId: waba_id,
+                phoneNumberId: phone_number_id
+              });
+              alert("WhatsApp Account connected & webhook subscribed automatically!");
+              refreshAccounts();
+            } catch (err) {
+              alert("Error saving embedded signup account: " + (err.response?.data?.error || err.message));
+            }
+          }
+        }
+      } catch {
+        // Ignore non-JSON postMessages
+      }
+    };
+
+    window.addEventListener("message", messageListener);
+  };
+
   return (
     <div style={{ maxWidth: "1000px", margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
@@ -67,12 +105,21 @@ const WhatsAppAccountSettings = () => {
           <h2 style={{ fontSize: "1.8rem", color: "#111b21", marginBottom: "0.5rem" }}>WhatsApp Accounts</h2>
           <p style={{ color: "#667781" }}>Manage multiple phone numbers and APIs</p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          style={{ display: "flex", alignItems: "center", gap: "8px", background: "#00a884", color: "white", border: "none", padding: "12px 20px", borderRadius: "8px", cursor: "pointer", fontWeight: "600", transition: "0.2s" }}
-        >
-          <Plus size={20} /> Add New Number
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={handleEmbeddedSignup}
+            style={{ display: "flex", alignItems: "center", gap: "8px", background: "#1877f2", color: "white", border: "none", padding: "12px 20px", borderRadius: "8px", cursor: "pointer", fontWeight: "600", transition: "0.2s" }}
+          >
+            Connect via Meta (Embedded Signup)
+          </button>
+          <button
+            onClick={() => setShowAddModal(true)}
+            style={{ display: "flex", alignItems: "center", gap: "8px", background: "#00a884", color: "white", border: "none", padding: "12px 20px", borderRadius: "8px", cursor: "pointer", fontWeight: "600", transition: "0.2s" }}
+          >
+            <Plus size={20} /> Add New Number
+          </button>
+        </div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>
