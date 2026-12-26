@@ -62,7 +62,7 @@ const WhatsAppAccountSettings = () => {
 
   const handleEmbeddedSignup = () => {
     const signupUrl =
-      "https://business.facebook.com/messaging/whatsapp/onboard/?app_id=27556898590656043&config_id=1529552635893737&extras=%7B%22sessionInfoVersion%22%3A%223%22%2C%22version%22%3A%22v4%22%7D";
+      "https://business.facebook.com/messaging/whatsapp/onboard/?app_id=1631397358082789&config_id=1707071644130585&extras=%7B%22sessionInfoVersion%22%3A%223%22%2C%22version%22%3A%22v4%22%7D";
     const popup = window.open(signupUrl, "whatsapp_embedded_signup", "width=650,height=750,scrollbars=yes");
 
     const messageListener = async (event) => {
